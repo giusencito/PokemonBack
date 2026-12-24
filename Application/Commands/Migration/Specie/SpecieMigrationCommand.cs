@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.Specie
 {
-    public record SpecieMigrationCommand:IRequest<BaseResponseDTO>
+    public record SpecieMigrationCommand:IRequest<MigrationResultDTO>
     {
         public int Skip { get; set; }
         public int Take { get; set; }

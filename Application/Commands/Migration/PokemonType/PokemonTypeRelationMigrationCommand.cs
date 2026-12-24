@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.PokemonType
 {
-    public record PokemonTypeRelationMigrationCommand : IRequest<BaseResponseDTO>
+    public record PokemonTypeRelationMigrationCommand : IRequest<MigrationResultDTO>
     {
         public int Skip { get; set; }
         public int Take { get; set; }

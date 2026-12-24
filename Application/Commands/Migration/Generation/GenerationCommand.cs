@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.Generation
 {
-    public record GenerationCommand : IRequest<BaseResponseDTO>
+    public record GenerationCommand : IRequest<MigrationResultDTO>
     {
     }
 }

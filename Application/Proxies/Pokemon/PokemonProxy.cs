@@ -1,9 +1,4 @@
-﻿using Application.Configurations;
-using Application.Proxies.Pokemon.DTO;
-using Microsoft.Extensions.Options;
-using Refit;
-using System.Xml.Linq;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
+﻿using Application.Proxies.Pokemon.DTO;
 
 
 namespace Application.Proxies.Pokemon
@@ -18,78 +13,39 @@ namespace Application.Proxies.Pokemon
         Task<PokemonTargetDamageDTO> GetMoveTarget(int id);
         Task<PokemonMoveDTO> GetMoveBy(int id);
     }
-    public class PokemonProxy : IPokemonProxy
+    internal class PokemonProxy : IPokemonProxy
     {
-        private readonly APIPokemonConfig  _apiConfig;
+        private readonly IPokemonAPI _api;
 
-        public PokemonProxy(IOptions<APIPokemonConfig> apiConfig
-         )
+        public PokemonProxy(IPokemonAPI api)
         {
-            _apiConfig = apiConfig.Value;
+            _api = api;
         }
 
-        public async Task<PokemonGenerationDTO> GetGeneration(int id)
-        {
-           
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetGenerationById(id);
-            return info;
-        }
+        public Task<PokemonGenerationDTO> GetGeneration(int id) =>
+            Get<PokemonGenerationDTO>("generation", id.ToString(), x => x.id == id);
 
-        public async Task<PokemonMoveDTO> GetMoveBy(int id)
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetMoveById(id);
-            return info;
-        }
+        public Task<PokemonMoveDTO> GetMoveBy(int id) =>
+            Get<PokemonMoveDTO>("move", id.ToString(), x => x.id == id);
 
-        public async Task<PokemonTargetDamageDTO> GetMoveTarget(int id)
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetMoveTargetById(id);
-            return info;
-        }
+        public Task<PokemonTargetDamageDTO> GetMoveTarget(int id) =>
+            Get<PokemonTargetDamageDTO>("move-target", id.ToString(), x => x.id == id);
 
-        public async Task<PokemonSpecieDTO> GetPokemon(string name)
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetPokemonByName(name);
-            return info;
-        }
+        public Task<PokemonSpecieDTO> GetPokemon(string name) =>
+            Get<PokemonSpecieDTO>("pokemon", name, x => x.id > 0);
 
-        public async Task<PokemonSpecieDTO> GetPokemonById(int id)
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetPokemonById(id);
-            return info;
-        }
+        public Task<PokemonSpecieDTO> GetPokemonById(int id) =>
+            Get<PokemonSpecieDTO>("pokemon", id.ToString(), x => x.id == id);
 
-        public async Task<PokemonSelectSpecieDTO> GetSpecie(int id)
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetSpecieById(id);
-            return info;
-        }
+        public Task<PokemonSelectSpecieDTO> GetSpecie(int id) =>
+            Get<PokemonSelectSpecieDTO>("pokemon-species", id.ToString(), x => x.id == id);
 
-        public async Task<PokemonTypeDTO> GetType(int id)
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetTypeById(id);
-            return info;
-        }
+        public Task<PokemonTypeDTO> GetType(int id) =>
+            Get<PokemonTypeDTO>("type", id.ToString(), x => x.id == id);
+
+        private Task<T> Get<T>(string resource, string key, Func<T, bool> isValid) =>
+            PokemonApiCaller.CallAsync($"{resource}/{key}",
+                trailingSlash => _api.Get<T>(resource, key, trailingSlash),
+                isValid);
     }
 }

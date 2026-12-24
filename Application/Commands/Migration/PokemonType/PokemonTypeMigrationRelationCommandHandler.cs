@@ -1,14 +1,12 @@
 ﻿using Application.Proxies.Pokemon;
 using Application.Repositories;
-using Common.Core.Base;
-using Domain.SpecieAggregate;
 using MediatR;
 using PokemonTypeDom = Domain.TypeAggregate.PokemonType;
 
 
 namespace Application.Commands.Migration.PokemonType
 {
-    internal class PokemonTypeMigrationRelationCommandHandler : IRequestHandler<PokemonTypeRelationMigrationCommand, BaseResponseDTO>
+    internal class PokemonTypeMigrationRelationCommandHandler : IRequestHandler<PokemonTypeRelationMigrationCommand, MigrationResultDTO>
     {
         private readonly IPokemonSpecieRepository _repository;
 
@@ -18,7 +16,7 @@ namespace Application.Commands.Migration.PokemonType
 
         private readonly ITypeRepository _typerepository;
 
-        public PokemonTypeMigrationRelationCommandHandler(IPokemonSpecieRepository repository, IPokemonTypeRepository pokemonTypeRepository, 
+        public PokemonTypeMigrationRelationCommandHandler(IPokemonSpecieRepository repository, IPokemonTypeRepository pokemonTypeRepository,
             IPokemonProxy pokemonProxy, ITypeRepository typeRepository )
         {
             _repository = repository;
@@ -27,30 +25,31 @@ namespace Application.Commands.Migration.PokemonType
             _typerepository = typeRepository;
         }
 
-        public async Task<BaseResponseDTO> Handle(PokemonTypeRelationMigrationCommand request, CancellationToken cancellationToken)
+        public async Task<MigrationResultDTO> Handle(PokemonTypeRelationMigrationCommand request, CancellationToken cancellationToken)
         {
-            BaseResponseDTO responseDTO = new BaseResponseDTO();
-            List<PokemonTypeDom> add = new List<PokemonTypeDom>();
-            using (var transaction = await _repository.BeginTransactionAsync())
+            var species = (await _repository.GetProjectedListAsync(x => x.SpecieId >= request.Skip && x.SpecieId <= request.Take,
+                x => new { x.SpecieId, x.Id })).ToLookup(x => x.SpecieId, x => x.Id);
+            var types = (await _typerepository.GetProjectedListAsync(x => true, x => new { x.PokemonTypeName, x.Id }))
+                .ToLookup(x => x.PokemonTypeName, x => x.Id);
+
+            return await MigrationRunner.RunAsync<List<PokemonTypeDom>>(MigrationRunner.Range(request.Skip, request.Take), async id =>
             {
-                for (int i = request.Skip; i <= request.Take; i++)
-                {
-                    var pokemon = await _pokemonProxy.GetPokemonById(i);
-                    var specie = await _repository.GetEntityAsync(x => x.SpecieId == pokemon.id);
-                    foreach (var item in pokemon.types)
-                    {
-                        var type = await _typerepository.GetEntityAsync(x => x.PokemonTypeName == item.type.name);
-                        var element = PokemonTypeDom.Create(type.Id,specie.Id
-                        );
-                        add.Add(element);
-                    }  
-                }
-                await _pokemonTypeRepository.AddRangeAsync(add);
-                await transaction.CommitAsync();
-                responseDTO.Succeeded = true;
-                responseDTO.Message = "Items creado";
-                return responseDTO;
-            }
+                if (!species.Contains(id))
+                    throw new InvalidOperationException($"Falta la especie {id}: ejecute antes RegisterSpecies");
+                var specieId = species[id].First();
+
+                var pokemon = await _pokemonProxy.GetPokemonById(id);
+                var missing = pokemon.types.Select(x => x.type.name).Where(x => !types.Contains(x)).ToList();
+                if (missing.Any())
+                    throw new InvalidOperationException($"Faltan tipos ({string.Join(", ", missing)}): ejecute antes RegisterTypes");
+
+                var saved = (await _pokemonTypeRepository.GetProjectedListAsync(x => x.PokemonSpecieId == specieId, x => x.TypeId)).ToHashSet();
+                var add = pokemon.types.Select(x => types[x.type.name].First()).Distinct()
+                    .Where(x => !saved.Contains(x))
+                    .Select(x => PokemonTypeDom.Create(x, specieId))
+                    .ToList();
+                return add.Any() ? add : null;
+            }, block => _pokemonTypeRepository.AddBlockAsync(block.SelectMany(x => x).ToList()), cancellationToken);
         }
     }
 }

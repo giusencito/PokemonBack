@@ -1,20 +1,12 @@
 ﻿using Application.Helper;
 using Application.Proxies.Pokemon;
-using Application.Proxies.Pokemon.DTO;
 using Application.Repositories;
-using Common.Core.Base;
 using Domain.MoveAggregate;
-using Domain.SpecieAggregate;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.PokemonTargetDamage
 {
-    internal class PokemonTargetDamageMigrationCommandHandler : IRequestHandler<PokemonTargetDamageMigrationCommand, BaseResponseDTO>
+    internal class PokemonTargetDamageMigrationCommandHandler : IRequestHandler<PokemonTargetDamageMigrationCommand, MigrationResultDTO>
     {
         private readonly IMoveTargetRepository _repository;
 
@@ -23,32 +15,25 @@ namespace Application.Commands.Migration.PokemonTargetDamage
         private readonly IPokemonListProxy _pokemonListProxy;
 
         private readonly EnumHelper enumHelper = new();
-        public PokemonTargetDamageMigrationCommandHandler(IMoveTargetRepository repository, IPokemonProxy pokemonProxy, IPokemonListProxy pokemonListProxy = null)
+        public PokemonTargetDamageMigrationCommandHandler(IMoveTargetRepository repository, IPokemonProxy pokemonProxy, IPokemonListProxy pokemonListProxy)
         {
             _repository = repository;
             _pokemonProxy = pokemonProxy;
             _pokemonListProxy = pokemonListProxy;
         }
-        public async Task<BaseResponseDTO> Handle(PokemonTargetDamageMigrationCommand request, CancellationToken cancellationToken)
+        public async Task<MigrationResultDTO> Handle(PokemonTargetDamageMigrationCommand request, CancellationToken cancellationToken)
         {
-            BaseResponseDTO responseDTO = new BaseResponseDTO();
             var list = await _pokemonListProxy.GetMoveTargets();
-            List<MoveTarget> add = new List<MoveTarget>();
-            using (var transaction = await _repository.BeginTransactionAsync())
+            var existing = (await _repository.GetProjectedListAsync(x => true, x => x.PokemonMoveTargetId)).ToHashSet();
+
+            return await MigrationRunner.RunAsync<MoveTarget>(list.GetNormalIds(), async id =>
             {
-                for (int i = 1; i <= list.count-1; i++)
-                {
-                    var moveTarget = await _pokemonProxy.GetMoveTarget(i);
-                    var description_es = moveTarget.descriptions.Any() ? moveTarget.descriptions.First(x => x.language.name == "en").description ?? "" : "Sin Descripción";
-                    var newmoveTarget = MoveTarget.Create(moveTarget.id,moveTarget.name, description_es,enumHelper.GetTargetDamage(moveTarget.name));
-                    add.Add(newmoveTarget);
-                }
-                await _repository.AddRangeAsync(add);
-                await transaction.CommitAsync();
-                responseDTO.Succeeded = true;
-                responseDTO.Message = "Items creado";
-                return responseDTO;
-            }
+                if (existing.Contains(id))
+                    return null;
+                var moveTarget = await _pokemonProxy.GetMoveTarget(id);
+                var description = moveTarget.descriptions.FirstOrDefault(x => x.language.name == "en")?.description ?? "Sin Descripción";
+                return MoveTarget.Create(moveTarget.id, moveTarget.name, description, enumHelper.GetTargetDamage(moveTarget.name));
+            }, _repository.AddBlockAsync, cancellationToken);
         }
     }
 }

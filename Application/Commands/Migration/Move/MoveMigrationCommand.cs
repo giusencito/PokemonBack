@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.Move
 {
-    public record MoveMigrationCommand : IRequest<BaseResponseDTO>
+    public record MoveMigrationCommand : IRequest<MigrationResultDTO>
     {
         public int Skip { get; set; }
         public int Take { get; set; }

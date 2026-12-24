@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.Type
 {
-    public record PokemonTypeMigrationCommand : IRequest<BaseResponseDTO>
+    public record PokemonTypeMigrationCommand : IRequest<MigrationResultDTO>
     {
     }
 }

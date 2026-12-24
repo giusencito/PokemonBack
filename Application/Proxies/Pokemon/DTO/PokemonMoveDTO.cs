@@ -18,7 +18,7 @@ namespace Application.Proxies.Pokemon.DTO
         public string name { get; set; }
         public List<Name> names { get; set; }
         public byte? power { get; set; }
-        public int pp { get; set; }
+        public int? pp { get; set; }
         public int priority { get; set; }
         public List<StatChange> stat_changes { get; set; }
         public Target target { get; set; }

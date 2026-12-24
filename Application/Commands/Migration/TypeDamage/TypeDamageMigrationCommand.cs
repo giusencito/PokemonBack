@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.TypeDamage
 {
-    public record TypeDamageMigrationCommand : IRequest<BaseResponseDTO>
+    public record TypeDamageMigrationCommand : IRequest<MigrationResultDTO>
     {
     }
 }

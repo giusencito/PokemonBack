@@ -1,14 +1,12 @@
 ﻿using Application.Proxies.Pokemon;
 using Application.Repositories;
-using Common.Core.Base;
-using Domain.MoveAggregate;
 using Domain.SpecieAggregate;
 using MediatR;
 
 
 namespace Application.Commands.Migration.Specie
 {
-    internal class SpecieMigrationCommandHandler : IRequestHandler<SpecieMigrationCommand, BaseResponseDTO>
+    internal class SpecieMigrationCommandHandler : IRequestHandler<SpecieMigrationCommand, MigrationResultDTO>
     {
         private readonly IPokemonSpecieRepository _repository;
 
@@ -18,41 +16,47 @@ namespace Application.Commands.Migration.Specie
 
         public SpecieMigrationCommandHandler(IPokemonSpecieRepository repository, IPokemonProxy pokemonProxy,
             IPokemonGenerationRepository pokemonGenerationRepository) {
-           
+
             _repository = repository;
             _pokemonProxy = pokemonProxy;
             _generationRepository = pokemonGenerationRepository;
         }
-        public async  Task<BaseResponseDTO> Handle(SpecieMigrationCommand request, CancellationToken cancellationToken)
+        public async Task<MigrationResultDTO> Handle(SpecieMigrationCommand request, CancellationToken cancellationToken)
         {
-            BaseResponseDTO responseDTO = new BaseResponseDTO();
-            List<PokemonSpecie> add = new List<PokemonSpecie>();
-            using (var transaction = await _repository.BeginTransactionAsync())
+            var existing = (await _repository.GetProjectedListAsync(x => true, x => x.SpecieId)).ToHashSet();
+            var generations = (await _generationRepository.GetProjectedListAsync(x => true, x => new { x.PokemonGenerationName, x.Id }))
+                .ToLookup(x => x.PokemonGenerationName, x => x.Id);
+
+            return await MigrationRunner.RunAsync<PokemonSpecie>(MigrationRunner.Range(request.Skip, request.Take), async id =>
             {
-                for (int i = request.Skip; i <= request.Take; i++)
-                {
-                    var pokemon = await _pokemonProxy.GetPokemonById(i);
-                    var specie = await _pokemonProxy.GetSpecie(i);
-                    var hp = pokemon.stats.First(x => x.stat.name == "hp").base_stat;
-                    var attack = pokemon.stats.First(x => x.stat.name == "attack").base_stat;
-                    var defense = pokemon.stats.First(x => x.stat.name == "defense").base_stat;
-                    var special = pokemon.stats.First(x => x.stat.name == "special-attack").base_stat;
-                    var specialDefense = pokemon.stats.First(x => x.stat.name == "special-defense").base_stat;
-                    var speed = pokemon.stats.First(x => x.stat.name == "speed").base_stat;
-                    var generation = await _generationRepository.GetEntityAsync(x => x.PokemonGenerationName == specie.generation.name);
-                    var element = PokemonSpecie.Create(pokemon.id,pokemon.name,
-                        pokemon.sprites.back_default ?? "",pokemon.sprites.front_default,pokemon.sprites.other.home.front_default ?? "",
-                        hp,attack, defense, special,specialDefense,speed,specie.is_baby,specie.is_legendary,specie.is_mythical,
-                        generation.Id
-                        );
-                    add.Add(element);
-                }
-                await _repository.AddRangeAsync(add);
-                await transaction.CommitAsync();
-                responseDTO.Succeeded = true;
-                responseDTO.Message = "Items creado";
-                return responseDTO;
-            }
+                if (existing.Contains(id))
+                    return null;
+
+                var pokemon = await _pokemonProxy.GetPokemonById(id);
+                var specie = await _pokemonProxy.GetSpecie(id);
+                if (!generations.Contains(specie.generation.name))
+                    throw new InvalidOperationException($"Falta la generación '{specie.generation.name}': ejecute antes RegisterGenerations");
+
+                int BaseStat(string name) => pokemon.stats.First(x => x.stat.name == name).base_stat;
+
+                // Argumentos con nombre: son varios enteros seguidos y es fácil intercambiarlos.
+                return PokemonSpecie.Create(
+                    SpecieId: pokemon.id,
+                    Name: pokemon.name,
+                    Back: pokemon.sprites.back_default ?? "",
+                    Front: pokemon.sprites.front_default ?? "",
+                    Artwork: pokemon.sprites.other?.home?.front_default ?? "",
+                    HP: BaseStat("hp"),
+                    Attack: BaseStat("attack"),
+                    Special: BaseStat("special-attack"),
+                    Defense: BaseStat("defense"),
+                    SpecialDefense: BaseStat("special-defense"),
+                    Speed: BaseStat("speed"),
+                    isBaby: specie.is_baby,
+                    isLegendary: specie.is_legendary,
+                    isMythical: specie.is_mythical,
+                    PokemonGenerationId: generations[specie.generation.name].First());
+            }, _repository.AddBlockAsync, cancellationToken);
         }
     }
 }

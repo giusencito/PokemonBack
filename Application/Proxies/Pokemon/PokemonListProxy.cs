@@ -1,12 +1,4 @@
-﻿using Application.Configurations;
-using Application.Proxies.Pokemon.DTO;
-using Microsoft.Extensions.Options;
-using Refit;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Application.Proxies.Pokemon.DTO;
 
 namespace Application.Proxies.Pokemon
 {
@@ -17,42 +9,41 @@ namespace Application.Proxies.Pokemon
 
         Task<PokemonListDTO<Element>> GetTypes();
     }
-        
-    public  class PokemonListProxy : IPokemonListProxy
+
+    internal class PokemonListProxy : IPokemonListProxy
     {
-        private readonly APIPokemonConfig _apiConfig;
+        // PokeAPI pagina de 20 en 20 por defecto.
+        private const int Limit = 1000;
 
-        public PokemonListProxy(IOptions<APIPokemonConfig> apiConfig
-         )
+        private readonly IPokemonAPI _api;
+
+        public PokemonListProxy(IPokemonAPI api)
         {
-            _apiConfig = apiConfig.Value;
+            _api = api;
         }
 
-        public async Task<PokemonListDTO<Element>> GetGenerations()
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetGenerations();
-            return info;
-        }
+        public Task<PokemonListDTO<Element>> GetGenerations() => GetList("generation");
 
-        public async Task<PokemonListDTO<Element>> GetMoveTargets()
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetMoveTargets();
-            return info;
-        }
+        public Task<PokemonListDTO<Element>> GetMoveTargets() => GetList("move-target");
 
-        public async Task<PokemonListDTO<Element>> GetTypes()
-        {
-            var adm = RestService.For<IPokemonAPI>(_apiConfig.UrlPokemon, new RefitSettings()
-            {
-            });
-            var info = await adm.GetTypes();
-            return info;
-        }
+        public Task<PokemonListDTO<Element>> GetTypes() => GetList("type");
+
+        private Task<PokemonListDTO<Element>> GetList(string resource) =>
+            PokemonApiCaller.CallAsync(resource,
+                _ => _api.GetList(resource, Limit),
+                x => x.results != null && x.results.Count > 0);
+    }
+
+    internal static class PokemonListExtensions
+    {
+        // Desde el 10000 PokeAPI usa ids para elementos especiales (tipos "unknown" y "shadow").
+        private const int FirstSpecialId = 10000;
+
+        public static List<int> GetNormalIds(this PokemonListDTO<Element> list) =>
+            list.results
+                .Select(x => int.Parse(x.url.TrimEnd('/').Split('/').Last()))
+                .Where(id => id < FirstSpecialId)
+                .Order()
+                .ToList();
     }
 }

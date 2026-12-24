@@ -1,15 +1,13 @@
 ﻿using Application.Helper;
 using Application.Proxies.Pokemon;
 using Application.Repositories;
-using Common.Core.Base;
 using Domain.MoveAggregate;
-using Domain.MoveAggregate.@enum;
 using MediatR;
 using MoveDom = Domain.MoveAggregate.Move;
 
 namespace Application.Commands.Migration.Move
 {
-    internal class MoveMigrationCommandHandler : IRequestHandler<MoveMigrationCommand, BaseResponseDTO>
+    internal class MoveMigrationCommandHandler : IRequestHandler<MoveMigrationCommand, MigrationResultDTO>
     {
         private readonly IMoveRepository _repository;
 
@@ -23,7 +21,9 @@ namespace Application.Commands.Migration.Move
 
         private readonly EnumHelper enumHelper = new();
 
-        public MoveMigrationCommandHandler(IMoveRepository moveRepository, IPokemonProxy pokemonProxy, 
+        private record MoveWithStats(MoveDom Move, List<StatChange> Stats);
+
+        public MoveMigrationCommandHandler(IMoveRepository moveRepository, IPokemonProxy pokemonProxy,
             IMoveTargetRepository movetargetRepository, ITypeRepository typeRepository, IStatChangeRepository statChangeRepository)
         {
             _repository = moveRepository;
@@ -33,49 +33,47 @@ namespace Application.Commands.Migration.Move
             _statChangeRepository = statChangeRepository;
         }
 
-        public async Task<BaseResponseDTO> Handle(MoveMigrationCommand request, CancellationToken cancellationToken)
+        public async Task<MigrationResultDTO> Handle(MoveMigrationCommand request, CancellationToken cancellationToken)
         {
-            BaseResponseDTO responseDTO = new BaseResponseDTO();
-            List<MoveDom> add = new List<MoveDom>();
-            List<StatChange> addStats = new List<StatChange>();
-            using (var transaction = await _repository.BeginTransactionAsync())
+            var existing = (await _repository.GetProjectedListAsync(x => true, x => x.PokemonMoveId)).ToHashSet();
+            var targets = (await _movetargetRepository.GetProjectedListAsync(x => true, x => new { x.Name, x.Id })).ToLookup(x => x.Name, x => x.Id);
+            var types = (await _typeRepository.GetProjectedListAsync(x => true, x => new { x.PokemonTypeName, x.Id })).ToLookup(x => x.PokemonTypeName, x => x.Id);
+
+            return await MigrationRunner.RunAsync<MoveWithStats>(MigrationRunner.Range(request.Skip, request.Take), async id =>
             {
-                for (int i = request.Skip; i <= request.Take; i++)
-                {
-                    var move = await _pokemonProxy.GetMoveBy(i);
-                    var check = await _repository.GetEntityAsync(x => x.PokemonMoveId == move.id);
-                    if (check != null)
-                        continue;
-                    Guid newId = Guid.NewGuid();
-                    ClassDamage classDamage = enumHelper.GetClassDamage(move.damage_class.name);
-                    MoveTarget moveTarget=await _movetargetRepository.GetEntityAsync(x => x.Name == move.target.name);
-                    var type = await _typeRepository.GetEntityAsync(x => x.PokemonTypeName == move.type.name);
-                    var names = move.names.Where(x => x.language.name == "es" || x.language.name == "en").ToList();
-                    var selected = move.names.FirstOrDefault(x => x.language.name == "es")
+                if (existing.Contains(id))
+                    return null;
+
+                var move = await _pokemonProxy.GetMoveBy(id);
+                if (move.pp == null)
+                    throw new InvalidOperationException($"El movimiento '{move.name}' no tiene PP en PokeAPI (movimiento especial)");
+                if (!targets.Contains(move.target.name))
+                    throw new InvalidOperationException($"Falta el objetivo '{move.target.name}': ejecute antes RegisterMoveTargets");
+                if (!types.Contains(move.type.name))
+                    throw new InvalidOperationException($"Falta el tipo '{move.type.name}': ejecute antes RegisterTypes");
+
+                var selected = move.names.FirstOrDefault(x => x.language.name == "es")
                     ?? move.names.FirstOrDefault(x => x.language.name == "en")
                     ?? move.names.FirstOrDefault();
-                    var finalName = selected?.name ?? move.name;
-                    var newMove = MoveDom.Create(newId,move.id,move.name, finalName,
-                        move.accuracy,move.power, Convert.ToByte(move.pp),move.priority ,
-                        classDamage, moveTarget.Id,type.Id
-                        );
-                    if (move.stat_changes.Any())
-                    {
-                        foreach ( var change in move.stat_changes)
-                        {
-                           var stats = StatChange.Create(change.change, enumHelper.GetStat(change.stat.name),newId);
-                            addStats.Add(stats);
-                        }
-                    }
-                    add.Add(newMove);
-                }
-                await _repository.AddRangeAsync(add);
-                await _statChangeRepository.AddRangeAsync(addStats);
-                await transaction.CommitAsync();
-                responseDTO.Succeeded = true;
-                responseDTO.Message = "Items creado";
-                return responseDTO;
-            }
+                Guid newId = Guid.NewGuid();
+                var newMove = MoveDom.Create(newId, move.id, move.name, selected?.name ?? move.name,
+                    move.accuracy, move.power, Convert.ToByte(move.pp.Value), move.priority,
+                    enumHelper.GetClassDamage(move.damage_class.name),
+                    targets[move.target.name].First(), types[move.type.name].First());
+                var stats = move.stat_changes
+                    .Select(x => StatChange.Create(x.change, enumHelper.GetStat(x.stat.name), newId))
+                    .ToList();
+                return new MoveWithStats(newMove, stats);
+            }, SaveAsync, cancellationToken);
+        }
+
+        private async Task SaveAsync(List<MoveWithStats> block)
+        {
+            // Un movimiento y sus cambios de stats se guardan juntos o no se guardan.
+            using var transaction = await _repository.BeginTransactionAsync();
+            await _repository.AddBlockAsync(block.Select(x => x.Move).ToList());
+            await _statChangeRepository.AddBlockAsync(block.SelectMany(x => x.Stats).ToList());
+            await transaction.CommitAsync();
         }
     }
 }

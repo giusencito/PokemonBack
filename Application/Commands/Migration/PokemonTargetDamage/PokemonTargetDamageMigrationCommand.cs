@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.Migration.PokemonTargetDamage
 {
-    public record PokemonTargetDamageMigrationCommand: IRequest<BaseResponseDTO>
+    public record PokemonTargetDamageMigrationCommand: IRequest<MigrationResultDTO>
     {
        
     }
