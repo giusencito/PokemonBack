@@ -40,6 +40,7 @@ namespace Infrastructure
         public DbSet<TypeDamage> TypeDamages { get; set; }
         public DbSet<Team> Teams { get; set; }
         public DbSet<TeamPokemon> TeamPokemons { get; set; }
+        public DbSet<TeamPokemonMove> TeamPokemonMoves { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -58,6 +59,7 @@ namespace Infrastructure
             new TypeDamageConfiguration(modelBuilder.Entity<TypeDamage>());
             new TeamConfiguration(modelBuilder.Entity<Team>());
             new TeamPokemonConfiguration(modelBuilder.Entity<TeamPokemon>());
+            new TeamPokemonMoveConfiguration(modelBuilder.Entity<TeamPokemonMove>());
 
             modelBuilder.Entity<Move>().ToTable("Moves");
             modelBuilder.Entity<MoveTarget>().ToTable("MoveTargets");
@@ -70,6 +72,7 @@ namespace Infrastructure
             modelBuilder.Entity<TypeDamage>().ToTable("TypeDamages");
             modelBuilder.Entity<Team>().ToTable("Teams");
             modelBuilder.Entity<TeamPokemon>().ToTable("TeamPokemons");
+            modelBuilder.Entity<TeamPokemonMove>().ToTable("TeamPokemonMoves");
 
         }
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = new CancellationToken())

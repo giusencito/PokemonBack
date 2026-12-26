@@ -108,12 +108,17 @@ A veces PokeAPI responde `200 OK` sin el recurso pedido, solo con `{"status":200
 | POST | `/api/v1/Auth/login` | Obtener token |
 | POST | `/api/v1/PokemonSpecies/list` | Listado con filtros y paginación |
 | GET | `/api/v1/PokemonSpecies/{id}` | Detalle de un Pokémon |
+| GET | `/api/v1/PokemonSpecies/{id}/moves` | Movimientos que puede aprender |
+| GET | `/api/v1/PokemonSpecies/{id}/effectiveness` | Debilidades, resistencias, inmunidades y fortalezas |
 | GET | `/api/v1/Generations/combo` | Generaciones |
 | GET | `/api/v1/Types/combo` | Tipos |
 | GET | `/api/v1/Teams/myteam` | Equipos del usuario |
 | POST | `/api/v1/Teams` | Crear equipo |
 | PATCH | `/api/v1/Teams` | Elegir el equipo activo |
-| GET | `/api/v1/TeamPokemons/{id}` | Pokémon de un equipo |
+| PUT | `/api/v1/Teams/{id}` | Renombrar un equipo |
+| DELETE | `/api/v1/Teams/{id}` | Borrar un equipo |
+| PUT | `/api/v1/Teams/{id}/pokemons/{order}/moves` | Elegir de 1 a 4 movimientos de un Pokémon |
+| GET | `/api/v1/TeamPokemons/{id}` | Pokémon de un equipo, con estadísticas, tipos y movimientos |
 | POST | `/api/v1/TeamPokemons` | Asignar los 6 Pokémon de un equipo |
 
 En el listado, `skip` es cuántos resultados saltar y `take` cuántos devolver (debe ser mayor que 0).

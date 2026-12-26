@@ -1,4 +1,5 @@
 ﻿using Application.Interfaces;
+using Application.Queries.PokemonDetail;
 using Application.Repositories;
 using MediatR;
 
@@ -43,6 +44,18 @@ namespace Application.Queries.TeamPokemon
                    {
                        Id = t.TypeId,
                        Name = t.Type.Name
+                   }).ToList(),
+                   Moves = x.Moves.OrderBy(m => m.Slot).Select(m => new TeamPokemonMoveDTO
+                   {
+                       Slot = m.Slot,
+                       Id = m.MoveId,
+                       Name = m.Move.Name,
+                       Type = new PokemonDetailTypeDTO { Id = m.Move.TypeId, Name = m.Move.Type.Name },
+                       ClassDamage = m.Move.ClassDamage.ToString(),
+                       Power = m.Move.Power,
+                       Accuracy = m.Move.Accuracy,
+                       PP = m.Move.PP,
+                       Priority = m.Move.Priority
                    }).ToList()
                }, qOrder
             );

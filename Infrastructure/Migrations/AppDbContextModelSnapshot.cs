@@ -344,6 +344,36 @@ namespace Infrastructure.Migrations
                     b.ToTable("TeamPokemons", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.TeamAggregate.TeamPokemonMove", b =>
+                {
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<byte>("Order")
+                        .HasColumnType("tinyint unsigned");
+
+                    b.Property<byte>("Slot")
+                        .HasColumnType("tinyint unsigned");
+
+                    b.Property<DateTime>("Created")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("Deleted")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("Modified")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("MoveId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("TeamId", "Order", "Slot");
+
+                    b.HasIndex("MoveId");
+
+                    b.ToTable("TeamPokemonMoves", (string)null);
+                });
+
             modelBuilder.Entity("Domain.TypeAggregate.PokemonType", b =>
                 {
                     b.Property<Guid>("TypeId")
@@ -749,6 +779,25 @@ namespace Infrastructure.Migrations
                     b.Navigation("Team");
                 });
 
+            modelBuilder.Entity("Domain.TeamAggregate.TeamPokemonMove", b =>
+                {
+                    b.HasOne("Domain.MoveAggregate.Move", "Move")
+                        .WithMany()
+                        .HasForeignKey("MoveId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.TeamAggregate.TeamPokemon", "TeamPokemon")
+                        .WithMany("Moves")
+                        .HasForeignKey("TeamId", "Order")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Move");
+
+                    b.Navigation("TeamPokemon");
+                });
+
             modelBuilder.Entity("Domain.TypeAggregate.PokemonType", b =>
                 {
                     b.HasOne("Domain.SpecieAggregate.PokemonSpecie", "PokemonSpecie")
@@ -887,6 +936,11 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.TeamAggregate.Team", b =>
                 {
                     b.Navigation("TeamPokemons");
+                });
+
+            modelBuilder.Entity("Domain.TeamAggregate.TeamPokemon", b =>
+                {
+                    b.Navigation("Moves");
                 });
 
             modelBuilder.Entity("Domain.TypeAggregate.Type", b =>

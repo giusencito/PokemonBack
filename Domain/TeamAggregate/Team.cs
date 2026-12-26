@@ -22,6 +22,15 @@ namespace Domain.TeamAggregate
         public void SetChossen(bool option) {
            isChosen = option;
         }
+        public void Rename(string name)
+        {
+            Name = name;
+        }
+        public void Delete(DateTime date)
+        {
+            Deleted = date;
+            isChosen = false;
+        }
         public static Team Create(string Name,bool isChossen,string IdentityUser) {
            var Team = new Team()
            {

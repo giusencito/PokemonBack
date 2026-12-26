@@ -15,6 +15,7 @@ namespace Domain.TeamAggregate
         public Guid TeamId { get; private set; }
         public Team Team { get; private set; }
         public byte Order { get; private set; }
+        public ICollection<TeamPokemonMove> Moves { get; private set; }
 
         public void setPokemonSpecieId(Guid pokemonSpecieId)
         {

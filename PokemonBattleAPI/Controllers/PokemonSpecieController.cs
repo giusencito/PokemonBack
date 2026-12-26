@@ -1,6 +1,8 @@
 ﻿using Application.Commands.Migration.Generation;
 using Application.Queries.PokemonDetail;
+using Application.Queries.PokemonEffectiveness;
 using Application.Queries.PokemonList;
+using Application.Queries.PokemonMoves;
 using Common.Core.Pagination;
 using Common.Core.Result;
 using MediatR;
@@ -23,6 +25,20 @@ namespace PokemonBattleAPI.Controllers
             var query = new PokemonDetailQuery(id);
             var res = await _mediator.Send(query);
             return res.IsSuccess? Ok(res): NotFound(res.Error);
+        }
+        [HttpGet("{id:guid}/moves")]
+        [ProducesResponseType(typeof(ResultT<IReadOnlyList<PokemonMovesDTO>>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<IReadOnlyList<PokemonMovesDTO>>>> GetMoves([FromRoute] Guid id)
+        {
+            var res = await _mediator.Send(new PokemonMovesQuery(id));
+            return res.IsSuccess ? Ok(res) : NotFound(res.Error);
+        }
+        [HttpGet("{id:guid}/effectiveness")]
+        [ProducesResponseType(typeof(ResultT<PokemonEffectivenessDTO>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<PokemonEffectivenessDTO>>> GetEffectiveness([FromRoute] Guid id)
+        {
+            var res = await _mediator.Send(new PokemonEffectivenessQuery(id));
+            return res.IsSuccess ? Ok(res) : NotFound(res.Error);
         }
         [HttpPost("list")]
         [ProducesResponseType(typeof(DataCollection<PokemonListDTO>), (int)HttpStatusCode.OK)]

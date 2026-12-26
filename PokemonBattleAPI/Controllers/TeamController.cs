@@ -1,5 +1,8 @@
 ﻿using Application.Commands.Team.Create;
+using Application.Commands.Team.Delete;
+using Application.Commands.Team.Rename;
 using Application.Commands.Team.UpdateChosen;
+using Application.Commands.TeamPokemon.UpdateMoves;
 using Application.Queries.PokemonDetail;
 using Application.Queries.Team;
 using Common.Core.Base;
@@ -41,6 +44,32 @@ namespace PokemonBattleAPI.Controllers
             var res = await _mediator.Send(command);
             return res.IsSuccess ? Ok(res) : BadRequest(res.Error);
         }
-
+        [HttpPut("{id:guid}")]
+        [ProducesResponseType(typeof(ResultT<BaseResponseDTO>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<BaseResponseDTO>>> Rename([FromRoute] Guid id, [FromBody] TeamRenameCommand command)
+        {
+            command ??= new TeamRenameCommand();
+            command.TeamId = id;
+            var res = await _mediator.Send(command);
+            return res.IsSuccess ? Ok(res) : StatusCode(res.Error.Status, res.Error);
+        }
+        [HttpDelete("{id:guid}")]
+        [ProducesResponseType(typeof(ResultT<BaseResponseDTO>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<BaseResponseDTO>>> Delete([FromRoute] Guid id)
+        {
+            var res = await _mediator.Send(new TeamDeleteCommand(id));
+            return res.IsSuccess ? Ok(res) : StatusCode(res.Error.Status, res.Error);
+        }
+        [HttpPut("{id:guid}/pokemons/{order:range(1,6)}/moves")]
+        [ProducesResponseType(typeof(ResultT<BaseResponseDTO>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<BaseResponseDTO>>> UpdateMoves([FromRoute] Guid id, [FromRoute] byte order,
+            [FromBody] UpdateMovesCommand command)
+        {
+            command ??= new UpdateMovesCommand();
+            command.TeamId = id;
+            command.Order = order;
+            var res = await _mediator.Send(command);
+            return res.IsSuccess ? Ok(res) : StatusCode(res.Error.Status, res.Error);
+        }
     }
 }
