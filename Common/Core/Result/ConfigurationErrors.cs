@@ -13,6 +13,9 @@ namespace Common.Core.Result
         public static Error NotFound(string name) =>
            Error.NotFound("Configurations.NotFound", $"Configuration with Name: {name} not found");
 
+        public static Error Unauthorized(string description) =>
+            Error.Unauthorized("Configurations.Unauthorized", description);
+
         public static Error Conflict(string name) =>
             Error.Conflict("Configurations.Conflict", $"Configuration with Name: {name} already exists");
 

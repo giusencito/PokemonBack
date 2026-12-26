@@ -1,5 +1,7 @@
 ﻿using Application.Commands.Team.Create;
 using Application.Commands.User.Login;
+using Application.Commands.User.Logout;
+using Application.Commands.User.Refresh;
 using Application.Commands.User.Register;
 using Common.Core.Base;
 using Common.Core.Result;
@@ -25,6 +27,23 @@ namespace PokemonBattleAPI.Controllers
         public async Task<ActionResult<ResultT<TokenDTO>>> Login([FromBody] LoginCommand command)
         {
             var res = await _mediator.Send(command);
+            return res.IsSuccess ? Ok(res) : BadRequest(res.Error);
+        }
+        // Anónimos: se usan cuando el token de acceso ya puede haber caducado
+        [AllowAnonymous]
+        [HttpPost("refresh")]
+        [ProducesResponseType(typeof(ResultT<TokenDTO>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<TokenDTO>>> Refresh([FromBody] RefreshCommand command)
+        {
+            var res = await _mediator.Send(command ?? new RefreshCommand());
+            return res.IsSuccess ? Ok(res) : Unauthorized(res.Error);
+        }
+        [AllowAnonymous]
+        [HttpPost("logout")]
+        [ProducesResponseType(typeof(ResultT<BaseResponseDTO>), (int)HttpStatusCode.OK)]
+        public async Task<ActionResult<ResultT<BaseResponseDTO>>> Logout([FromBody] LogoutCommand command)
+        {
+            var res = await _mediator.Send(command ?? new LogoutCommand());
             return res.IsSuccess ? Ok(res) : BadRequest(res.Error);
         }
         [AllowAnonymous]

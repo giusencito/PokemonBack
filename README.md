@@ -40,7 +40,8 @@ $env:JwtConfig__TokenSecretKey = "UNA_CLAVE_ALEATORIA_DE_AL_MENOS_32_CARACTERES"
 |---|---|
 | `ConnectionStrings:MySqlConnection` | Conexión a MySQL |
 | `JwtConfig:TokenSecretKey` | Clave para firmar los tokens |
-| `JwtConfig:TokenExpires` | Duración del token, en horas |
+| `JwtConfig:TokenExpires` | Duración del token de acceso, en horas |
+| `JwtConfig:RefreshTokenExpires` | Duración del token de renovación, en días |
 | `APIPokemonConfig:UrlPokemon` | URL base de PokeAPI |
 | `AllowedOrigins` | Orígenes permitidos por CORS |
 
@@ -62,7 +63,7 @@ Swagger queda disponible en `http://localhost:5027/swagger`.
 
 ## Importar los datos
 
-Todos los endpoints, salvo registro y login, requieren un token. Regístrate en `POST /api/v1/Auth/register`, inicia sesión en `POST /api/v1/Auth/login` y usa el token recibido en el botón **Authorize** de Swagger.
+Todos los endpoints, salvo los de `Auth`, requieren un token. Regístrate en `POST /api/v1/Auth/register`, inicia sesión en `POST /api/v1/Auth/login` y usa el token recibido en el botón **Authorize** de Swagger.
 
 Después ejecuta las importaciones **en este orden**, porque cada una depende de las anteriores. Todas son `POST` bajo `/api/v1/Migration`:
 
@@ -105,7 +106,10 @@ A veces PokeAPI responde `200 OK` sin el recurso pedido, solo con `{"status":200
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | `/api/v1/Auth/register` | Registrar usuario |
-| POST | `/api/v1/Auth/login` | Obtener token |
+| POST | `/api/v1/Auth/login` | Obtener token de acceso y de renovación |
+| POST | `/api/v1/Auth/refresh` | Renovar la sesión; devuelve los dos tokens nuevos |
+| POST | `/api/v1/Auth/logout` | Cerrar la sesión |
+| GET | `/api/v1/Users/me` | Perfil del usuario conectado |
 | POST | `/api/v1/PokemonSpecies/list` | Listado con filtros y paginación |
 | GET | `/api/v1/PokemonSpecies/{id}` | Detalle de un Pokémon |
 | GET | `/api/v1/PokemonSpecies/{id}/moves` | Movimientos que puede aprender |

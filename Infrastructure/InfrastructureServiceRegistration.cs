@@ -42,6 +42,7 @@ namespace Infrastructure
             services.AddScoped<ITeamRepository, TeamRepository>();
             services.AddScoped<ITeamPokemonRepository, TeamPokemonRepository>();
             services.AddScoped<ITeamPokemonMoveRepository, TeamPokemonMoveRepository>();
+            services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
 
             services.TryAddSingleton<IHttpContextAccessor, HttpContextAccessor>();

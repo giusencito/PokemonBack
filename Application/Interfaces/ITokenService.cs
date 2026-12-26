@@ -10,5 +10,8 @@ namespace Application.Interfaces
     public interface ITokenService
     {
         string GenerateToken(ApplicationUser user, IList<string> roles);
+        string GenerateRefreshToken();
+        string HashRefreshToken(string refreshToken);
+        DateTime GetRefreshTokenExpiration();
     }
 }

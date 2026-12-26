@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Application.Commands.TeamPokemon.Selection
 {
-    internal class SelectionPokemonCommandValidator : AbstractValidator<SelectionPokemonCommand>
+    public class SelectionPokemonCommandValidator : AbstractValidator<SelectionPokemonCommand>
     {
         public SelectionPokemonCommandValidator()
         {

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Infrastructure.Services
@@ -18,6 +19,15 @@ namespace Infrastructure.Services
         {
             _jwtConfig = jwtConfig.Value;
         }
+        public string GenerateRefreshToken() =>
+            Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+        public string HashRefreshToken(string refreshToken) =>
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+
+        public DateTime GetRefreshTokenExpiration() =>
+            DateTime.UtcNow.AddDays(_jwtConfig.RefreshTokenExpires);
+
         public string GenerateToken(ApplicationUser user, IList<string> roles)
         {
             int expiresHours = Convert.ToInt32(_jwtConfig.TokenExpires);

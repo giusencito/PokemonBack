@@ -1,4 +1,5 @@
 ﻿using Application.Interfaces;
+using Application.Repositories;
 using Common.Core.Result;
 using Domain.UserAggregate;
 using MediatR;
@@ -14,12 +15,15 @@ namespace Application.Commands.User.Login
     internal class LoginCommandHandler : IRequestHandler<LoginCommand, ResultT<TokenDTO>>
     {
         private readonly ITokenService tokenService;
+        private readonly IRefreshTokenRepository refreshTokenRepository;
+
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
 
-        public LoginCommandHandler(ITokenService tokenService, UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+        public LoginCommandHandler(ITokenService tokenService, IRefreshTokenRepository refreshTokenRepository, UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
         {
             this.tokenService = tokenService;
+            this.refreshTokenRepository = refreshTokenRepository;
             _userManager = userManager;
             _signInManager = signInManager;
         }
@@ -39,10 +43,15 @@ namespace Application.Commands.User.Login
                     ConfigurationErrors.Perzonalized("credenciales invalidas"));
             var roles = await _userManager.GetRolesAsync(user);
             var token = tokenService.GenerateToken(user, roles);
+            await refreshTokenRepository.DeleteExpiredAsync(user.Id);
+            var refreshToken = tokenService.GenerateRefreshToken();
+            await refreshTokenRepository.AddAsync(RefreshToken.Create(user.Id, Guid.NewGuid(),
+                tokenService.HashRefreshToken(refreshToken), tokenService.GetRefreshTokenExpiration()));
             var dto = new TokenDTO()
             {
                 Message="Usuario Logueado",
-                Token=token
+                Token=token,
+                RefreshToken=refreshToken
             };
             return ResultT<TokenDTO>.Success(dto);
         }

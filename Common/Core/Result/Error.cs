@@ -28,6 +28,8 @@ namespace Common.Core.Result
         new(code, description, ErrorType.Failure,400);
         public static Error NotFound(string code, string description) =>
         new(code, description, ErrorType.NotFound,404);
+        public static Error Unauthorized(string code, string description) =>
+        new(code, description, ErrorType.AccessUnAuthorized,401);
         public static Error Conflict(string code, string description) =>
         new(code, description, ErrorType.Conflict,400);
     }
