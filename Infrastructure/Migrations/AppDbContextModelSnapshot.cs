@@ -289,9 +289,6 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
-                    b.Property<string>("ApplicationUserId")
-                        .HasColumnType("varchar(255)");
-
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime(6)");
 
@@ -300,7 +297,7 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("IdentityUserId")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime?>("Modified")
                         .HasColumnType("datetime(6)");
@@ -315,7 +312,7 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ApplicationUserId");
+                    b.HasIndex("IdentityUserId");
 
                     b.ToTable("Teams", (string)null);
                 });
@@ -325,8 +322,8 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("TeamId")
                         .HasColumnType("char(36)");
 
-                    b.Property<Guid>("PokemonSpecieId")
-                        .HasColumnType("char(36)");
+                    b.Property<byte>("Order")
+                        .HasColumnType("tinyint unsigned");
 
                     b.Property<DateTime>("Created")
                         .HasColumnType("datetime(6)");
@@ -337,10 +334,10 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime?>("Modified")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<byte>("Order")
-                        .HasColumnType("tinyint unsigned");
+                    b.Property<Guid>("PokemonSpecieId")
+                        .HasColumnType("char(36)");
 
-                    b.HasKey("TeamId", "PokemonSpecieId");
+                    b.HasKey("TeamId", "Order");
 
                     b.HasIndex("PokemonSpecieId");
 
@@ -726,7 +723,9 @@ namespace Infrastructure.Migrations
                 {
                     b.HasOne("Domain.UserAggregate.ApplicationUser", "ApplicationUser")
                         .WithMany("Teams")
-                        .HasForeignKey("ApplicationUserId");
+                        .HasForeignKey("IdentityUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("ApplicationUser");
                 });

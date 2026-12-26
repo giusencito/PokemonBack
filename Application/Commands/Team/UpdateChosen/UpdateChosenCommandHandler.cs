@@ -41,9 +41,9 @@ namespace Application.Commands.Team.UpdateChosen
             {
                 var teamsToUpdate = new List<TeamDom> { team };
                 team.SetChossen(true);
-                var currentChosenTeam = await teamRepository.GetEntityAsync(x => x.Deleted == null &&
+                var currentChosenTeams = await teamRepository.GetAsync(x => x.Deleted == null &&
                 x.isChosen == true && x.Id != request.TeamId && x.ApplicationUser.UserName == currentUserService.UserName);
-                if (currentChosenTeam != null)
+                foreach (var currentChosenTeam in currentChosenTeams)
                 {
                     currentChosenTeam.SetChossen(false);
                     teamsToUpdate.Add(currentChosenTeam);

@@ -31,7 +31,7 @@ namespace PokemonBattleAPI.Controllers
         public async Task<ActionResult<ResultT<BaseResponseDTO>>> SelectPokemon([FromBody] SelectionPokemonCommand command)
         {
             var res = await _mediator.Send(command);
-            return Ok(res);
+            return res.IsSuccess ? Ok(res) : BadRequest(res.Error);
         }
     }
 }

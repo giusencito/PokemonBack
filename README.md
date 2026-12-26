@@ -120,7 +120,6 @@ En el listado, `skip` es cuántos resultados saltar y `take` cuántos devolver (
 
 ## Pendiente
 
-- Asignar Pokémon a un equipo y elegir el equipo activo todavía no funcionan: falta corregir la relación entre `Team` y `ApplicationUser`.
 - El listado de Pokémon no tiene un orden definido, lo que afecta a la paginación.
 - Las evoluciones y el color de los tipos no se importan.
 - Faltan pruebas automatizadas.

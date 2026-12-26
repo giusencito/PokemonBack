@@ -12,7 +12,7 @@ namespace Infrastructure.Configuration
     {
         public TeamPokemonConfiguration(EntityTypeBuilder<TeamPokemon> entityTypeBuilder)
         {
-            entityTypeBuilder.HasKey(x => new { x.TeamId, x.PokemonSpecieId });
+            entityTypeBuilder.HasKey(x => new { x.TeamId, x.Order });
             entityTypeBuilder.Property(x => x.Order).IsRequired();
 
         }

@@ -53,15 +53,6 @@ namespace Application.Commands.TeamPokemon.Selection
                 return ResultT<BaseResponseDTO>.Success(responseDTO);
             }
             var requestByOrder = request.Pokemons.ToDictionary(x => x.Order);
-            var existingOrderIds = pokemons.ToDictionary(x => x.Order, x => x.PokemonSpecieId);
-            var incomingIds = request.Pokemons.Select(x => x.Id).ToHashSet();
-            var conflictingIds = pokemons.Where(p => requestByOrder.TryGetValue(p.Order, out var req)
-                && p.PokemonSpecieId != req.Id 
-                && existingOrderIds
-                .Any(e => e.Key != p.Order && incomingIds.Contains(e.Value))).ToList();
-            if (conflictingIds.Any())
-                return ResultT<BaseResponseDTO>.Failure(
-                    ConfigurationErrors.Perzonalized("Team already contains one of the selected pokemons"));
             var toUpdate = pokemons.Where(p => requestByOrder.TryGetValue(p.Order, out var req)
                  && p.PokemonSpecieId != req.Id).Select(p =>{
                  p.setPokemonSpecieId(requestByOrder[p.Order].Id);
